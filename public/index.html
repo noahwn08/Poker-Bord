@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Texas Hold'em</title>
+<meta name="description" content="Texas Hold'em med vennerne – opret et bord og del koden.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#2a0b12;--ink:#f6efe4;--mut:#d3bfae;--felt:#17704a;--felt2:#0b4129;--gold:#f2c14e;--panel:#14060a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(ellipse at 50% -10%,#6a1a27 0,var(--bg) 55%) fixed,var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 16px;padding-top:18px}
+h1{font:400 clamp(30px,5vw,48px)/1.05 Bungee,sans-serif;margin:0;color:var(--gold);text-shadow:0 3px 0 #7a1020}
+.sub{color:var(--mut);margin:6px 0 0;font-size:15px}
+#status{background:#0007;border:1px solid #fff2;border-radius:99px;padding:6px 14px;font-size:14px;font-weight:600}
+.hd{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end}
+#codebox{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--gold);color:#2a0b12;border-radius:14px;padding:4px 4px 4px 14px;font-weight:800}
+#codebox[hidden]{display:none}
+#codev{font:400 22px/1 Bungee,sans-serif;letter-spacing:.06em}
+#codebox .pre{border-color:#2a0b1255;min-height:40px}
+</style>
+<header class="wrap">
+  <div>
+    <h1>Texas Hold'em</h1>
+    <p class="sub">6 pladser · blinds 5/10 kr · buy-in 500 kr · spillepenge</p>
+  </div>
+  <div class="hd"><div id="codebox" hidden>Bordkode <b id="codev"></b><button id="copy" class="pre">Kopiér invitation</button><button id="exit" class="pre">Til lobbyen</button></div><div id="status">Forbinder…</div></div>
+</header>
+
+<style>
+.tw{position:relative;max-width:1040px;margin:0 auto;padding:80px 8px 92px}
+.table{position:relative;aspect-ratio:2/1;width:100%}
+.table.narrow{aspect-ratio:3/4}
+.dealer{position:absolute;left:50%;top:0;width:clamp(96px,14vw,132px);transform:translate(-50%,-64%);z-index:0}
+.rail{position:absolute;inset:0;border-radius:999px;background:linear-gradient(#7a3f1c,#3b1a08);box-shadow:0 24px 60px #000a,inset 0 2px 0 #fff4;padding:clamp(12px,2.2vw,22px);z-index:1}
+.felt{position:relative;width:100%;height:100%;border-radius:999px;background:radial-gradient(ellipse at 50% 42%,#25985f,var(--felt) 45%,var(--felt2));box-shadow:inset 0 0 50px #000a}
+.felt::after{content:"";position:absolute;inset:12%;border:2px solid #ffffff1c;border-radius:999px}
+.plaque{position:absolute;left:50%;top:0;transform:translate(-50%,-30%);z-index:3;background:linear-gradient(#f7d77a,#c8952a);color:#3a1a05;font:400 12px/1 Bungee,sans-serif;padding:5px 12px;border-radius:6px;box-shadow:0 2px 0 #0006}
+.layer{position:absolute;inset:0;z-index:4}
+.lobby{position:absolute;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:#1a050acc;border-radius:24px}
+.lobby[hidden]{display:none}
+.lcard{width:min(100%,400px);background:var(--panel);border:1px solid #ffffff2a;border-radius:20px;padding:22px;box-shadow:0 20px 60px #000c;display:grid;gap:12px}
+.lcard h2{font:400 22px/1.1 Bungee,sans-serif;color:var(--gold);margin:0}
+.lcard p{margin:0;color:var(--mut);font-size:15px}
+.lcard label{display:grid;gap:4px;font-weight:600;font-size:14px}
+.lcard input{min-height:46px;font-size:17px;border-radius:12px;border:1px solid #fff4;background:#0006;padding:0 12px}
+#cd{text-transform:uppercase;letter-spacing:.15em;font-weight:800}
+.or{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:13px}.or::before,.or::after{content:"";flex:1;border-top:1px solid #ffffff22}
+.lerr{color:#ffb4b4!important;font-weight:600;min-height:1.2em}
+.lcard form{display:grid;gap:12px}
+</style>
+<div class="tw">
+  <section class="lobby" id="lobby">
+    <div class="lcard">
+      <h2>Kom med til bordet</h2>
+      <p>Opret et bord og send koden til dine venner – eller skriv koden, du har fået.</p>
+      <label>Dit navn<input id="nm" maxlength="20" autocomplete="nickname" placeholder="F.eks. Mads"></label>
+      <button id="create" class="btn raise" type="button">Opret nyt bord</button>
+      <div class="or">eller join et bord</div>
+      <form id="lobbyform"><label>Bordkode<input id="cd" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="K7RQ2"></label>
+      <button class="btn call" type="submit">Join bordet</button></form>
+      <p class="lerr" id="lerr"></p>
+    </div>
+  </section>
+  <div class="table" id="table">
+    <svg class="dealer" viewBox="0 0 120 120" aria-label="Dealeren" role="img">
+      <rect x="86" y="70" width="30" height="22" rx="3" fill="#3a2a1e"/><rect x="88" y="66" width="26" height="8" rx="2" fill="#a6252f"/><rect x="90" y="62" width="22" height="6" rx="1" fill="#fff"/>
+      <path d="M20 120 C20 88 36 74 60 74 C84 74 100 88 100 120Z" fill="#f5f1ea"/>
+      <path d="M20 120 C20 90 32 78 48 76 L60 108 L72 76 C88 78 100 90 100 120Z" fill="#161616"/>
+      <circle cx="54" cy="98" r="1.8" fill="#c9a640"/><circle cx="66" cy="98" r="1.8" fill="#c9a640"/>
+      <rect x="53" y="60" width="14" height="16" rx="5" fill="#d9a07a"/>
+      <ellipse cx="60" cy="42" rx="19" ry="22" fill="#e8b48a"/>
+      <path d="M40 40 C38 20 52 14 62 15 C76 16 82 26 80 40 C76 30 70 27 60 28 C50 28 44 32 40 40Z" fill="#2b1a10"/>
+      <ellipse cx="53" cy="44" rx="2.2" ry="2.6" fill="#2b1a10"/><ellipse cx="67" cy="44" rx="2.2" ry="2.6" fill="#2b1a10"/>
+      <path d="M53 53 Q60 58 67 53" stroke="#9a4a3a" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M48 76 L58 80 L48 85Z M72 76 L62 80 L72 85Z" fill="#c0182b"/><circle cx="60" cy="80" r="3" fill="#8e0f1e"/>
+    </svg>
+    <div class="rail"><div class="felt"></div></div>
+    <div class="plaque">DEALER</div>
+    <div class="layer" id="layer"></div>
+  </div>
+</div>
+
+<style>
+.card{width:var(--cw,40px);aspect-ratio:5/7;background:#fffdf8;border-radius:6px;color:#151515;position:relative;box-shadow:0 2px 4px #0007;font-weight:800;flex:none}
+.card span{position:absolute;left:4px;top:1px;font-size:calc(var(--cw,40px)*.36);line-height:1.05}
+.card i{position:absolute;inset:auto 0 6% 0;text-align:center;font-style:normal;font-size:calc(var(--cw,40px)*.5);line-height:1}
+.card.red{color:#c8102e}
+.card.back{background:repeating-linear-gradient(45deg,#8b1a2b 0 4px,#a92a40 4px 8px);border:3px solid #fffdf8}
+.card.slot{background:transparent;border:2px dashed #ffffff30;box-shadow:none}
+.board{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);display:flex;gap:clamp(3px,.8vw,8px);--cw:clamp(34px,6vw,60px)}
+.potbox{position:absolute;left:50%;top:66%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:8px;background:#0006;border-radius:99px;padding:4px 12px 4px 6px;font-weight:800;white-space:nowrap}
+.banner{position:absolute;left:50%;top:21%;transform:translate(-50%,-50%);background:var(--gold);color:#2a0b12;font-weight:800;padding:6px 14px;border-radius:12px;text-align:center;font-size:14px;line-height:1.3;max-width:70%;box-shadow:0 6px 16px #0007}
+.narrow .board{top:42%;--cw:clamp(28px,9vw,44px)}
+.narrow .banner{top:27%;max-width:80%}
+.narrow .potbox{top:57%}
+.seat{position:absolute;transform:translate(-50%,-50%);width:clamp(92px,15vw,150px);display:flex;flex-direction:column;align-items:center}
+.hole{display:flex;gap:3px;margin-bottom:-12px;--cw:clamp(28px,4.2vw,44px);z-index:1;min-height:calc(var(--cw)*1.4)}
+.plate{position:relative;width:100%;background:#140608ee;border:2px solid #ffffff26;border-radius:14px;padding:6px 7px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px;align-items:center;z-index:2;transition:box-shadow .2s,border-color .2s}
+.av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;color:#fff}
+.nm{display:block;font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st{display:block;color:var(--gold);font-weight:800;font-size:15px;line-height:1.1}
+.seat.turn .plate{border-color:var(--gold);box-shadow:0 0 0 3px #f2c14e55,0 0 26px #f2c14e88}
+.seat.fold .hole,.seat.fold .plate{opacity:.45}
+.seat.me .plate{background:#2a0d14f2}
+.tag{margin-top:-6px;z-index:3;font-size:12px;font-weight:800;padding:2px 9px;border-radius:99px;background:#000c;white-space:nowrap}
+.tag.win{background:var(--gold);color:#2a0b12}
+.timer{position:absolute;left:8px;right:8px;bottom:3px;height:3px;background:#fff2;border-radius:3px;overflow:hidden}
+.timer i{display:block;height:100%;background:var(--gold);width:100%}
+.stacks{display:flex;gap:4px;justify-content:center;margin-top:4px;min-height:30px;align-items:flex-end}
+.sit{width:100%;min-height:60px;border:2px dashed #ffffff55;border-radius:14px;background:#0005;font-size:13px;line-height:1.25}
+button.sit:hover{border-color:var(--gold);background:#0008}
+.sit b{color:var(--gold)}
+.narrow .seat{width:clamp(84px,25vw,120px)}
+.narrow .av{display:none}.narrow .plate{grid-template-columns:minmax(0,1fr);text-align:center}
+.bet{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:4px;font-weight:800;font-size:13px}
+.bet b{background:#000a;border-radius:99px;padding:1px 7px}
+.dbtn{position:absolute;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;background:#fff;color:#111;display:grid;place-items:center;font-weight:800;font-size:13px;border:2px solid #222;box-shadow:0 2px 4px #0008}
+.pile{display:flex;flex-direction:column-reverse;align-items:center}
+.pile i{display:block;width:20px;height:6px;border-radius:50%;margin-top:-2px;background:repeating-linear-gradient(90deg,var(--c) 0 3px,var(--e) 3px 5px,var(--c) 5px 8px);border:1px solid #0007;box-shadow:0 0 0 1px #ffffff2a}
+.ct{display:flex}.ct .chipT+.chipT{margin-left:-12px}.chipT.sm{width:22px;height:22px;border-width:2px;font-size:0}
+.chipT{width:26px;height:26px;border-radius:50%;flex:none;background:radial-gradient(circle,var(--c) 0 50%,var(--e) 51% 56%,var(--c) 57%);border:3px dashed var(--e);display:grid;place-items:center;font-size:9px;font-weight:800;color:var(--e);box-shadow:0 2px 3px #0008}
+</style>
+
+<style>
+.bar{max-width:1000px;margin:0 auto;background:var(--panel);border:1px solid #ffffff22;border-radius:16px;padding:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;min-height:70px}
+.bar p{margin:0;color:var(--mut);text-align:center}
+.btn{min-height:44px;padding:0 18px;border-radius:12px;border:0;font-weight:800;background:#ffffff1f}
+.btn.fold{background:#6b1726}.btn.call{background:#1d7a4f}.btn.raise{background:var(--gold);color:#2a0b12}
+.btn:disabled{opacity:.4;cursor:default}
+.raise{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center}
+input[type=range]{width:150px;accent-color:var(--gold)}
+input[type=number]{width:92px;min-height:44px;font-size:16px;border-radius:10px;border:1px solid #fff4;background:#0006;padding:0 8px}
+.pre{min-height:44px;padding:0 10px;border-radius:10px;border:1px solid #fff3;background:transparent;font-size:14px}
+.mycards{display:flex;gap:4px;--cw:44px;margin-right:6px}
+</style>
+<div class="wrap"><div class="bar" id="bar"><p>Henter bordet…</p></div></div>
+
+<style>
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px;max-width:1000px;margin:18px auto 40px}
+.box{background:#00000045;border:1px solid #ffffff18;border-radius:16px;padding:16px 18px}
+.box h2{font:400 17px/1.2 Bungee,sans-serif;margin:0 0 10px;color:var(--gold)}
+.row{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:5px 0;border-bottom:1px solid #ffffff12}
+.row.tot{border:0;font-weight:800;color:var(--gold)}
+.log{margin:0;padding:0;list-style:none;font-size:14px;max-height:280px;overflow:auto}
+.log li{padding:4px 0;border-bottom:1px solid #ffffff10;color:var(--mut)}
+.log b{color:var(--ink)}
+.box ol{margin:0;padding-left:20px;color:var(--mut);font-size:15px}
+.box ol li{margin-bottom:6px}
+.note{font-size:13px;color:var(--mut);margin:10px 0 0}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#f2c14e;color:#2a0b12;font-weight:800;padding:10px 18px;border-radius:12px;box-shadow:0 8px 24px #000a;z-index:50;max-width:90vw;text-align:center}
+#toast[hidden]{display:none}
+</style>
+<div class="wrap">
+  <div class="info">
+    <div class="box">
+      <h2>Din buy-in: 500 kr</h2>
+      <div id="buyin"></div>
+      <p class="note">Stakken ved hver plads vises i de fire chipfarver: hvid 1 kr, rød 5 kr, blå 10 kr og sort 50 kr.</p>
+    </div>
+    <div class="box">
+      <h2>Spillet</h2>
+      <ul class="log" id="log"><li>Ingen hænder endnu.</li></ul>
+    </div>
+    <div class="box">
+      <h2>Spil med venner</h2>
+      <ol>
+        <li>Opret et bord, og klik på »Kopiér invitation«.</li>
+        <li>Send koden eller linket til vennerne. De skriver bare deres navn – ingen konto.</li>
+        <li>Alle klikker på en ledig plads, og hånden starter af sig selv, når I er mindst to.</li>
+      </ol>
+      <p class="note">Serveren blander og deler kortene, så ingen kan se de andres hulkort. Mister du forbindelsen, kommer du tilbage på din plads. Du har 30 sekunder pr. tur.</p>
+    </div>
+  </div>
+</div>
+<div id="toast" hidden></div>
+
+<script src="engine.js"></script>
+<script>
+{
+const $=s=>document.getElementById(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DEN=[[50,'#161616','#f2c14e'],[10,'#1e4fa8','#ffffff'],[5,'#c62828','#ffffff'],[1,'#f3efe6','#2f62c8']];
+const DC=Object.fromEntries(DEN.map(d=>[d[0],d]));
+const WIDE=[[3,50],[24,5],[76,5],[97,50],[76,95],[24,95]],NARROW=[[13,66],[13,20],[87,20],[87,66],[70,97],[30,97]];
+const AVC=['#b83b5e','#3c6fd1','#2c9a6a','#c77c1a','#7b4fc9','#1b8fa3'];
+const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+let token=store.get('pk-token');
+if(!token||!/^[a-f0-9]{32}$/.test(token)){token=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');store.set('pk-token',token)}
+
+let ws=null,S=null,me=null,code=null,names={},mine=null,deadline=0,barKey='',retry=0,wantCode=null,connected=false;
+
+function stackChips(A){const s=A/BUYIN;let r=A;
+  const c1=r%5+5*Math.floor(Math.min(20*s,r-r%5)/5);r-=c1;
+  const c5=(r%10)/5+2*Math.floor(Math.min(80*s,r-r%10)/10);r-=c5*5;
+  const c10=(r%50)/10+5*Math.floor(Math.min(150*s,r-r%50)/50);r-=c10*10;
+  return{50:r/50,10:c10,5:c5,1:c1}}
+function fewChips(A){const o={};for(const[d]of DEN){o[d]=Math.floor(A/d);A-=o[d]*d}return o}
+const pile=(d,n,max)=>{if(!n)return'';const[,c,e]=DC[d];return`<div class="pile" title="${n} × ${d} kr" style="--c:${c};--e:${e}">${'<i></i>'.repeat(Math.min(n,max))}</div>`};
+const piles=(o,max)=>DEN.map(([d])=>pile(d,o[d],max)).join('');
+const chipT=(d,sm)=>{const[,c,e]=DC[d];return`<span class="chipT${sm?' sm':''}" style="--c:${c};--e:${e}">${d}</span>`};
+const chipsTop=A=>{const o=fewChips(A);return`<span class="ct">${DEN.filter(([d])=>o[d]).flatMap(([d])=>Array(Math.min(o[d],2)).fill(d)).slice(0,5).map(d=>chipT(d,1)).join('')}</span>`};
+const okCard=c=>typeof c==='string'&&/^[2-9TJQKA][shdc]$/.test(c);
+function card(c){if(!okCard(c))return'<div class="card back"></div>';const r=c[0]==='T'?'10':c[0],su={s:'♠',h:'♥',d:'♦',c:'♣'}[c[1]];return`<div class="card${'hd'.includes(c[1])?' red':''}"><span>${r}</span><i>${su}</i></div>`}
+const nameOf=id=>id===me?'Dig':(names[id]||'Spiller');
+const initials=n=>n.split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'?';
+const mySeat=()=>S&&me?S.seats.findIndex(s=>s&&s.id===me):-1;
+const potSum=()=>S?S.seats.reduce((t,s)=>t+(s?s.tot:0),0):0;
+let toastT;function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3500)}
+const send=o=>{if(ws&&ws.readyState===1){ws.send(JSON.stringify(o));return true}toast('Ingen forbindelse – prøver igen…');return false};
+const inviteUrl=()=>location.origin+location.pathname+'?bord='+code;
+
+{const b=stackChips(BUYIN);$('buyin').innerHTML=DEN.map(([d])=>`<div class="row">${chipT(d)}<span>${b[d]} × ${d} kr</span><b>${b[d]*d} kr</b></div>`).join('')+`<div class="row tot"><span></span><span>${Object.values(b).reduce((a,c)=>a+c,0)} chips i alt</span><b>500 kr</b></div>`}
+
+function render(){
+  const tb=$('table'),narrow=tb.clientWidth<560;tb.classList.toggle('narrow',narrow);
+  const P=narrow?NARROW:WIDE,ms=mySeat(),canSit=!!code&&ms<0;
+  let h='';
+  const board=S?S.board||[]:[];
+  h+=`<div class="board">${[0,1,2,3,4].map(k=>board[k]?card(board[k]):'<div class="card slot"></div>').join('')}</div>`;
+  if(S){
+    const pot=potSum(),coll=pot-S.seats.reduce((t,s)=>t+(s?s.bet:0),0);
+    if(pot>0)h+=`<div class="potbox">${chipsTop(coll||pot)}Pot ${pot} kr</div>`;
+    if(S.phase==='showdown'&&S.results)h+=`<div class="banner">${S.results.map(r=>`${esc(nameOf(S.seats[r.i]?.id))} vinder ${r.won} kr${r.hn?' · '+esc(r.hn):''}`).join('<br>')}</div>`;
+    else if(S.phase==='idle')h+=`<div class="banner">${S.seats.filter(Boolean).length<2?'Venter på spillere…':'Næste hånd starter om lidt…'}</div>`;
+  }
+  for(let i=0;i<N;i++){
+    const s=S?S.seats[i]:null,[x,y]=P[i];
+    if(!s){h+=`<div class="seat" style="left:${x}%;top:${y}%">${canSit?`<button class="sit" data-sit="${i}">Ledig plads<br><b>Sæt dig</b></button>`:'<div class="sit" style="display:grid;place-items:center">Ledig</div>'}</div>`;continue}
+    const isMe=s.id===me,nm=nameOf(s.id),live=s.inHand&&!s.folded&&S.phase!=='idle';
+    let cards='';
+    if(S.shown&&S.shown[i])cards=S.shown[i].map(card).join('');
+    else if(s.inHand&&S.phase!=='idle'&&!(S.phase==='showdown'&&s.folded))cards=isMe&&mine?mine.map(card).join(''):card()+card();
+    const win=S.results&&S.phase==='showdown'?S.results.find(r=>r.i===i):null;
+    let tag='',tc='';
+    if(win){tag=`Vinder +${win.won} kr`;tc=' win'}
+    else if(S.phase==='showdown'&&S.hn&&S.hn[i])tag=S.hn[i];
+    else if(s.folded&&S.phase!=='idle')tag='Fold';
+    else if(s.allin&&live)tag='All-in';
+    else if(S.toAct===i)tag='Tænker…';
+    else if(s.off)tag='Offline';
+    else if(s.leaving)tag='Går efter hånden';
+    else if(s.idle)tag='Sat over';
+    else if(s.stack===0&&!live)tag='Ingen chips';
+    else if(!s.inHand&&S.phase!=='idle'&&S.phase!=='showdown')tag='Venter';
+    const cls=['seat',isMe?'me':'',S.toAct===i?'turn':'',s.folded&&S.phase!=='idle'?'fold':''].join(' ');
+    h+=`<div class="${cls}" style="left:${x}%;top:${y}%"><div class="hole">${cards}</div><div class="plate"><div class="av" style="background:${AVC[i]}">${esc(initials(nm))}</div><div><span class="nm">${esc(nm)}</span><span class="st">${s.stack} kr</span></div>${S.toAct===i?'<div class="timer"><i></i></div>':''}</div>${tag?`<div class="tag${tc}">${esc(tag)}</div>`:''}<div class="stacks">${piles(stackChips(s.stack),9)}</div></div>`;
+    if(s.bet>0){const k=.4,bx=x+(50-x)*k,by=y+(50-y)*k;h+=`<div class="bet" style="left:${bx}%;top:${by}%">${chipsTop(s.bet)}<b>${s.bet} kr</b></div>`}
+  }
+  if(S&&S.button>=0&&S.seats[S.button]&&S.phase!=='idle'){const[x,y]=P[S.button],k=.22,side=Math.abs(y-50)<25;h+=`<div class="dbtn" style="left:${x+(50-x)*k+(side?0:(x<50?9:-9))}%;top:${y+(50-y)*k+(side?13:0)}%" title="Dealerknap">D</div>`}
+  $('layer').innerHTML=h;
+  tick();renderBar();renderLog();renderStatus();
+}
+function renderStatus(){
+  let t;
+  if(!connected)t='Forbinder til serveren…';
+  else if(!S)t='Ikke ved et bord';
+  else{const n=S.seats.filter(Boolean).length,ph={idle:'Venter',preflop:'Preflop',flop:'Flop',turn:'Turn',river:'River',showdown:'Showdown'}[S.phase]||'';t=(S.hand?`Hånd #${S.hand} · ${ph}`:'Venter på spillere')+` · ${n}/6 ved bordet`}
+  $('status').textContent=t;
+  $('codebox').hidden=!code;$('codev').textContent=code||'';
+  $('lobby').hidden=!!code;
+}
+function renderLog(){
+  const L=(S&&S.log)||[];
+  $('log').innerHTML=L.length?L.slice().reverse().map(e=>`<li>${e.id?`<b>${esc(nameOf(e.id))}</b> `:''}${esc(e.t)}</li>`).join(''):'<li>Ingen hænder endnu.</li>';
+}
+function renderBar(){
+  const ms=mySeat(),s=ms>=0?S.seats[ms]:null,myTurn=!!(s&&S.toAct===ms&&!S.need);
+  const key=JSON.stringify([code,S&&S.hand,S&&S.phase,S&&S.toAct,S&&S.need,S&&S.curBet,ms,s&&[s.stack,s.bet,s.idle,s.leaving,s.inHand],mine]);
+  if(key===barKey)return;barKey=key;
+  const bar=$('bar');
+  if(!code){bar.innerHTML='<p>Opret et bord eller skriv en bordkode for at spille.</p>';return}
+  if(!s){bar.innerHTML='<p>Vælg en ledig plads ved bordet for at sætte dig med 500 kr.</p>';return}
+  const mc=mine&&s.inHand&&S.phase!=='idle'?`<div class="mycards">${mine.map(card).join('')}</div>`:'';
+  let h=mc;
+  if(myTurn){
+    const call=S.curBet-s.bet,max=s.bet+s.stack,min=Math.min(S.curBet+S.minRaise,max),pot=potSum();
+    h+=`<button class="btn fold" data-a="fold">Fold</button>`;
+    h+=call>0?`<button class="btn call" data-a="call">Call ${Math.min(call,s.stack)} kr</button>`:`<button class="btn call" data-a="check">Check</button>`;
+    if(s.stack>call){
+      const half=Math.min(max,Math.max(min,S.curBet+Math.floor((pot+call)/2))),full=Math.min(max,Math.max(min,S.curBet+pot+call));
+      h+=`<div class="raise"><input type="range" id="rr" min="${min}" max="${max}" step="1" value="${min}" aria-label="Beløb"><input type="number" id="rn" min="${min}" max="${max}" value="${min}" aria-label="Beløb i kr"><button class="pre" data-p="${min}">Min</button><button class="pre" data-p="${half}">½ pot</button><button class="pre" data-p="${full}">Pot</button><button class="pre" data-p="${max}">All-in</button><button class="btn raise" data-a="raise">${S.curBet===0?'Byd':'Hæv til'} <span id="rl">${min}</span> kr</button></div>`;
+    }
+  } else {
+    const who=S.toAct>=0&&S.seats[S.toAct]?nameOf(S.seats[S.toAct].id):'';
+    let msg=S.need?'Dealeren lægger kort…':who?`Venter på ${who}…`:S.phase==='showdown'?'Næste hånd om et øjeblik…':'Venter på spillere…';
+    if(s.idle)msg='Du blev sat over, fordi tiden løb ud.';
+    h+=`<p>${esc(msg)}</p>`;
+    if(s.idle)h+=`<button class="btn call" data-x="back">Jeg er tilbage</button>`;
+    if(s.stack===0&&!(s.inHand&&!['idle','showdown'].includes(S.phase)))h+=`<button class="btn raise" data-x="rebuy">Køb ind igen · 500 kr</button>`;
+    h+=s.leaving?`<p>Du går efter hånden.</p><button class="btn" data-x="stay">Bliv alligevel</button>`:`<button class="btn" data-x="leave">Forlad bordet</button>`;
+  }
+  bar.innerHTML=h;
+}
+function tick(){
+  const t=document.querySelector('.timer i');
+  if(t&&deadline){t.style.width=(Math.max(0,(deadline-Date.now())/(TURN*1000))*100)+'%'}
+}
+setInterval(tick,250);
+
+function connect(){
+  ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host);
+  ws.onopen=()=>{connected=true;retry=0;const c=code||wantCode;if(c&&(store.get('pk-name')||code))send({t:'join',code:c,name:store.get('pk-name')||'',token});renderStatus()};
+  ws.onmessage=e=>{
+    let m;try{m=JSON.parse(e.data)}catch(err){return}
+    if(m.t==='joined'){code=m.code;me=m.me;wantCode=null;try{history.replaceState(null,'','?bord='+code)}catch(err){};$('lerr').textContent='';render()}
+    else if(m.t==='state'){S=m.s;names=m.names||{};mine=Array.isArray(m.mine)&&m.mine.every(okCard)?m.mine:null;me=m.me;deadline=m.left!=null?Date.now()+m.left*1000:0;render()}
+    else if(m.t==='err'){
+      if(m.code==='nope'){code=null;S=null;try{history.replaceState(null,'',location.pathname)}catch(err){}render()}
+      if(!code)$('lerr').textContent=m.m;else toast(m.m);
+    }
+  };
+  ws.onclose=()=>{connected=false;renderStatus();setTimeout(connect,Math.min(8000,500*2**retry++))};
+}
+
+function myName(){const n=$('nm').value.trim();if(!n){$('lerr').textContent='Skriv dit navn først';$('nm').focus();return null}store.set('pk-name',n);return n}
+$('create').addEventListener('click',()=>{const n=myName();if(n)send({t:'create',name:n,token})});
+$('lobbyform').addEventListener('submit',e=>{e.preventDefault();const n=myName(),c=$('cd').value.trim().toUpperCase();if(!n)return;if(c.length<5){$('lerr').textContent='Skriv bordkoden på 5 tegn';$('cd').focus();return}send({t:'join',code:c,name:n,token})});
+$('copy').addEventListener('click',async()=>{const u=inviteUrl();try{await navigator.clipboard.writeText(`Kom og spil poker! Bordkode: ${code}\n${u}`);toast('Invitationen er kopieret')}catch(e){toast(u)}});
+$('exit').addEventListener('click',()=>{if(mySeat()>=0)send({t:'leave'});code=null;S=null;me=null;try{history.replaceState(null,'',location.pathname)}catch(e){}if(ws)ws.close();render()});
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.sit!==undefined)return send({t:'sit',seat:+b.dataset.sit});
+  if(b.dataset.a){const n=$('rn');if(send({t:'act',a:b.dataset.a,amt:n?Number(n.value):0}))$('bar').querySelectorAll('button').forEach(x=>x.disabled=true);return}
+  if(b.dataset.p){const v=b.dataset.p;$('rr').value=v;$('rn').value=v;$('rl').textContent=v;return}
+  if(b.dataset.x)send({t:b.dataset.x});
+});
+document.addEventListener('input',e=>{
+  if(e.target.id==='rr'||e.target.id==='rn'){const v=e.target.value;if(e.target.id==='rr')$('rn').value=v;else $('rr').value=v;$('rl').textContent=v}
+});
+const ro=new ResizeObserver(()=>render());ro.observe($('table'));
+
+$('nm').value=store.get('pk-name')||'';
+wantCode=new URLSearchParams(location.search).get('bord');
+if(wantCode){wantCode=wantCode.toUpperCase().slice(0,5);$('cd').value=wantCode}
+render();
+connect();
+}
+</script>
+</body>
+</html>
