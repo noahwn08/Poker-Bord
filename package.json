@@ -1,0 +1,16 @@
+{
+  "name": "poker-bord",
+  "version": "1.0.0",
+  "description": "Texas Hold'em med 6 pladser – opret et bord og join med en kode",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "license": "MIT"
+}
